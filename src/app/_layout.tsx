@@ -2,39 +2,50 @@ import { Stack } from 'expo-router';
 import { useColorScheme } from 'react-native';
 import {
   ThemeProvider,
-  DefaultTheme,
-  DarkTheme,
+  DarkTheme as NavDark,
+  DefaultTheme as NavLight,
 } from '@react-navigation/native';
 import Colors from '@/constants/Colors';
 
-import { useDrizzleStudio } from 'expo-drizzle-studio-plugin';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useMemo, useEffect } from 'react';
+
 import * as SQLite from 'expo-sqlite';
-
-import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
-import { dbName, getDB } from '@/db';
+import { useDrizzleStudio } from 'expo-drizzle-studio-plugin';
+import { dbName } from '@/db';
 import { useWorkouts } from '@/store';
-import { useEffect } from 'react';
-
-DarkTheme.colors.primary = Colors.dark.tint;
-DefaultTheme.colors.primary = Colors.light.tint;
 
 const db = SQLite.openDatabaseSync(dbName);
 
-// SQLite.deleteDatabaseSync(dbName);
-
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  useDrizzleStudio(db);
+  const scheme = useColorScheme(); // 👈 this was missing
 
+  useDrizzleStudio(db);
   const loadWorkouts = useWorkouts((state) => state.loadWorkouts);
 
   useEffect(() => {
     loadWorkouts();
-  }, []);
+  }, [loadWorkouts]);
+
+  const light = useMemo(
+    () => ({
+      ...NavLight,
+      colors: { ...NavLight.colors, primary: Colors.light.tint },
+    }),
+    []
+  );
+
+  const dark = useMemo(
+    () => ({
+      ...NavDark,
+      colors: { ...NavDark.colors, primary: Colors.dark.tint },
+    }),
+    []
+  );
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <ThemeProvider value={scheme === 'dark' ? dark : light}>
         <Stack>
           <Stack.Screen name="index" options={{ title: 'Home' }} />
           <Stack.Screen name="workout/current" options={{ title: 'Workout' }} />
